@@ -7,6 +7,7 @@ app.use(express.json());
 type EventStatus = "Draft" | "Open" | "SoldOut" | "Cancelled" | "Completed";
 type Event = {
     id: number;
+    startsAt: string;
     title: string;
     capacity: number;
     status: EventStatus;
@@ -23,12 +24,14 @@ const VALID_STATUSES: string[] = [
 const events: Event[] = [
     {
         id: 1,
+        startsAt: "2026-12-10T17:00:00Z",
         title: "JavaScript Istanbul Meetup",
         capacity: 50,
         status: "Open",
     },
     {
         id: 2,
+        startsAt: "2026-12-10T18:00:00Z",
         title: "Backend Developers Conference",
         capacity: 120,
         status: "Draft",
@@ -57,7 +60,7 @@ app.get("/events", (req, res) => {
 });
 
 app.post("/events", (req, res) => {
-    const { title, capacity, status } = req.body;
+    const { title, capacity, status, startsAt } = req.body;
 
     if (!title || typeof title !== "string" || title.trim() === "") {
         return res.status(400).json({
@@ -80,11 +83,15 @@ app.post("/events", (req, res) => {
             message: `Geçersiz "status" değeri. Kullanılabilir değerler: ${VALID_STATUSES.join(", ")}`,
         });
     }
+    if (typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt))) {
+        return res.status(400).json({ message : "Geçersiz Start değeri"})
+    }
     const newEvent: Event = {
         id: events.length + 1,
         title: title.trim(),
         capacity,
         status,
+        startsAt,
     };
     events.push(newEvent);
     res.status(201).json(newEvent);
