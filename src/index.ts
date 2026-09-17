@@ -12,6 +12,7 @@ type Event = {
     capacity: number;
     status: EventStatus;
 };
+type EventUpdate = Partial<Omit<Event, "id">>;
 
 //Değişkenler
 const VALID_STATUSES: string[] = [
@@ -84,7 +85,7 @@ app.post("/events", (req, res) => {
         });
     }
     if (typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt))) {
-        return res.status(400).json({ message : "Geçersiz Start değeri"})
+        return res.status(400).json({ message: "Geçersiz Start değeri" });
     }
     const newEvent: Event = {
         id: events.length + 1,
@@ -95,6 +96,77 @@ app.post("/events", (req, res) => {
     };
     events.push(newEvent);
     res.status(201).json(newEvent);
+});
+
+app.patch("/events/:id", (req, res) => {
+    const eventId = Number(req.params.id);
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return res.status(400).json({ message: "Geçersiz event ID." });
+    }
+
+    const event = events.find((evn) => evn.id === eventId);
+    if (!event) {
+        return res.status(404).json({ message: "ID bulunamadı." });
+    }
+
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({ message: "Geçersiz güncelleme verisi." });
+    }
+
+    const allowedFields = ["title", "capacity", "startsAt"];
+    const fields = Object.keys(req.body);
+    if (fields.length === 0) {
+        return res
+            .status(400)
+            .json({ message: "En az bir alan gönderilmelidir." });
+    }
+
+    const invalidField = fields.find((field) => !allowedFields.includes(field));
+    if (invalidField) {
+        return res.status(400).json({
+            message: `Güncellenemeyen alan: "${invalidField}".`,
+        });
+    }
+
+    const update: EventUpdate = {};
+
+    if (fields.includes("title")) {
+        const { title } = req.body;
+        if (typeof title !== "string" || title.trim() === "") {
+            return res.status(400).json({
+                message: 'Geçerli bir "title" alanı boş olamaz.',
+            });
+        }
+        update.title = title.trim();
+    }
+
+    if (fields.includes("capacity")) {
+        const { capacity } = req.body;
+        if (
+            typeof capacity !== "number" ||
+            !Number.isInteger(capacity) ||
+            capacity <= 0
+        ) {
+            return res.status(400).json({
+                message: 'Geçersiz "capacity" değeri.',
+            });
+        }
+        update.capacity = capacity;
+    }
+
+    if (fields.includes("startsAt")) {
+        const { startsAt } = req.body;
+        if (
+            typeof startsAt !== "string" ||
+            Number.isNaN(Date.parse(startsAt))
+        ) {
+            return res.status(400).json({ message: "Geçersiz Start değeri" });
+        }
+        update.startsAt = startsAt;
+    }
+
+    Object.assign(event, update);
+    res.json(event);
 });
 
 app.listen(3000);
