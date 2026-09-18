@@ -113,7 +113,7 @@ app.patch("/events/:id", (req, res) => {
         return res.status(400).json({ message: "Geçersiz güncelleme verisi." });
     }
 
-    const allowedFields = ["title", "capacity", "startsAt"];
+    const allowedFields = ["title", "capacity", "startsAt", "status"];
     const fields = Object.keys(req.body);
     if (fields.length === 0) {
         return res
@@ -165,6 +165,41 @@ app.patch("/events/:id", (req, res) => {
         update.startsAt = startsAt;
     }
 
+    if (fields.includes("status")) {
+        const { status } = req.body;
+        if (!isEventStatus(status)) {
+            return res.status(400).json({ message: "Geçersiz status değeri" });
+        }
+        if (event.status === "Cancelled" || event.status === "Completed") {
+            return res
+                .status(400)
+                .json({ message: "Status değeri güncellenemez." });
+        }
+        if (event.status === "Draft") {
+            if (status === "Open" || status === "Cancelled") {
+                update.status = status;
+            }
+        }
+        if (event.status === "Open") {
+            if (
+                status === "SoldOut" ||
+                status === "Cancelled" ||
+                status === "Completed"
+            ) {
+                update.status = status;
+            }
+        }
+        if (event.status === "SoldOut") {
+            if (status === "Cancelled" || status === "Completed") {
+                update.status = status;
+            }
+        }
+        if (update.status === undefined) {
+            return res
+                .status(400)
+                .json({ message: "Status değeri güncellenemez." });
+        }
+    }
     Object.assign(event, update);
     res.json(event);
 });
