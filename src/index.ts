@@ -88,7 +88,10 @@ app.post("/events", (req, res) => {
         return res.status(400).json({ message: "Geçersiz Start değeri" });
     }
     const newEvent: Event = {
-        id: events.length + 1,
+        id:
+            events.length > 0
+                ? Math.max(...events.map((evn) => evn.id)) + 1
+                : 1,
         title: title.trim(),
         capacity,
         status,
@@ -202,6 +205,20 @@ app.patch("/events/:id", (req, res) => {
     }
     Object.assign(event, update);
     res.json(event);
+});
+
+app.delete("/events/:id", (req, res) => {
+    const eventId = Number(req.params.id);
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return res.status(400).json({ message: "Geçersiz event ID." });
+    }
+    const eventIndex = events.findIndex((evn) => evn.id === eventId);
+    if (eventIndex === -1) {
+        return res.status(404).json({ message: "ID bulunamadı." });
+    }
+
+    events.splice(eventIndex, 1);
+    return res.sendStatus(204);
 });
 
 app.listen(3000);

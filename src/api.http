@@ -1,0 +1,27 @@
+### Event oluştur
+POST http://localhost:3000/events
+Content-Type: application/json
+
+{
+  "title": "First Test Event",
+  "capacity": 20,
+  "status": "Open",
+  "startsAt": "2026-12-20T18:00:00Z"
+}
+
+### Event 2'yi sil
+DELETE http://localhost:3000/events/2
+
+### Bir event daha oluştur
+POST http://localhost:3000/events
+Content-Type: application/json
+
+{
+  "title": "Second Test Event",
+  "capacity": 30,
+  "status": "Draft",
+  "startsAt": "2026-12-21T18:00:00Z"
+}
+
+### Listeyi kontrol et
+GET http://localhost:3000/events
