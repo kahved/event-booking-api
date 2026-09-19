@@ -1,6 +1,10 @@
-import express from "express";
+"import express from "express";
 
 const app = express();
+app.use((req, res, next) => {
+    console.log(req.method, req.path, "Middleware çalıştı");
+    next();
+});
 app.use(express.json());
 
 //Tipler
@@ -43,7 +47,12 @@ const events: Event[] = [
 function isEventStatus(value: unknown): value is EventStatus {
     return typeof value === "string" && VALID_STATUSES.includes(value);
 }
+function getNextEventId(events: Event[]): number {
+    return events.length > 0 ? Math.max(...events.map((evn) => evn.id)) + 1 : 1;
+}
+
 // Routes
+
 app.get("/events/:id", (req, res) => {
     const eventId = Number(req.params.id);
     if (!Number.isInteger(eventId) || eventId <= 0) {
@@ -88,10 +97,7 @@ app.post("/events", (req, res) => {
         return res.status(400).json({ message: "Geçersiz Start değeri" });
     }
     const newEvent: Event = {
-        id:
-            events.length > 0
-                ? Math.max(...events.map((evn) => evn.id)) + 1
-                : 1,
+        id: getNextEventId(events),
         title: title.trim(),
         capacity,
         status,
@@ -218,7 +224,8 @@ app.delete("/events/:id", (req, res) => {
     }
 
     events.splice(eventIndex, 1);
-    return res.sendStatus(204);
+    return res.status(204).send();
 });
 
 app.listen(3000);
+"
