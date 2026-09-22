@@ -1,4 +1,5 @@
-"import express from "express";
+import express from "express";
+import type { Request, Response, NextFunction } from "express";
 
 const app = express();
 app.use((req, res, next) => {
@@ -51,13 +52,21 @@ function getNextEventId(events: Event[]): number {
     return events.length > 0 ? Math.max(...events.map((evn) => evn.id)) + 1 : 1;
 }
 
+function validateEventId(req: Request, res: Response, next: NextFunction) {
+    const eventId = Number(req.params.id);
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return res.status(400).json({
+            message: "Geçersiz event ID.",
+        });
+    }
+
+    next();
+}
 // Routes
 
-app.get("/events/:id", (req, res) => {
+app.get("/events/:id", validateEventId, (req, res) => {
     const eventId = Number(req.params.id);
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-        return res.status(400).json({ message: "Geçersiz event ID." });
-    }
     const event = events.find((evn) => evn.id === eventId);
 
     if (!event) {
@@ -107,12 +116,8 @@ app.post("/events", (req, res) => {
     res.status(201).json(newEvent);
 });
 
-app.patch("/events/:id", (req, res) => {
+app.patch("/events/:id", validateEventId, (req, res) => {
     const eventId = Number(req.params.id);
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-        return res.status(400).json({ message: "Geçersiz event ID." });
-    }
-
     const event = events.find((evn) => evn.id === eventId);
     if (!event) {
         return res.status(404).json({ message: "ID bulunamadı." });
@@ -213,11 +218,8 @@ app.patch("/events/:id", (req, res) => {
     res.json(event);
 });
 
-app.delete("/events/:id", (req, res) => {
+app.delete("/events/:id", validateEventId, (req, res) => {
     const eventId = Number(req.params.id);
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-        return res.status(400).json({ message: "Geçersiz event ID." });
-    }
     const eventIndex = events.findIndex((evn) => evn.id === eventId);
     if (eventIndex === -1) {
         return res.status(404).json({ message: "ID bulunamadı." });
@@ -228,4 +230,3 @@ app.delete("/events/:id", (req, res) => {
 });
 
 app.listen(3000);
-"
