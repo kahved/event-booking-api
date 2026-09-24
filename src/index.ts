@@ -1,5 +1,10 @@
 import express from "express";
-import type { Request, Response, NextFunction } from "express";
+import type {
+    Request,
+    Response,
+    NextFunction,
+    ErrorRequestHandler,
+} from "express";
 
 const app = express();
 app.use((req, res, next) => {
@@ -228,5 +233,14 @@ app.delete("/events/:id", validateEventId, (req, res) => {
     events.splice(eventIndex, 1);
     return res.status(204).send();
 });
+app.get("/crash-test", (req, res, next) => {
+    next(new Error("Test error"));
+});
 
+const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+    console.error(err);
+res.status(500).json({message: "Sunucu Hatası"})
+}
+
+app.use(errorHandler);
 app.listen(3000);

@@ -1,5 +1,5 @@
 ### Geçersiz GET ID
-GET http://localhost:3000/events/abc
+GET http://localhost:3000/crash-test
 
 ### Geçersiz PATCH ID
 PATCH http://localhost:3000/events/-5
