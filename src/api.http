@@ -1,141 +1,31 @@
-### Tüm eventleri getir
-GET http://localhost:3000/events
-
-
-### Tek event getir - geçerli
-GET http://localhost:3000/events/1
-
-
-### Tek event getir - bulunamadı
-GET http://localhost:3000/events/999
-
-
-### Tek event getir - geçersiz ID
-GET http://localhost:3000/events/abc
-
-
-### Event oluştur - geçerli
-POST http://localhost:3000/events
-Content-Type: application/json
-
-{
-  "title": "Node.js Workshop",
-  "capacity": 40,
-  "status": "Open",
-  "startsAt": "2026-12-20T18:00:00Z"
-}
-
-
-### Event oluştur - boş title
-POST http://localhost:3000/events
-Content-Type: application/json
-
-{
-  "title": "   ",
-  "capacity": 40,
-  "status": "Open",
-  "startsAt": "2026-12-20T18:00:00Z"
-}
-
-
-### Event oluştur - geçersiz capacity
-POST http://localhost:3000/events
-Content-Type: application/json
-
-{
-  "title": "Invalid Capacity Event",
-  "capacity": -5,
-  "status": "Open",
-  "startsAt": "2026-12-20T18:00:00Z"
-}
-
-
-### Event oluştur - geçersiz status
-POST http://localhost:3000/events
-Content-Type: application/json
-
-{
-  "title": "Invalid Status Event",
-  "capacity": 40,
-  "status": "Banana",
-  "startsAt": "2026-12-20T18:00:00Z"
-}
-
-
-### Event oluştur - geçersiz startsAt
-POST http://localhost:3000/events
-Content-Type: application/json
-
-{
-  "title": "Invalid Date Event",
-  "capacity": 40,
-  "status": "Open",
-  "startsAt": "banana"
-}
-
-
-### Event güncelle - title
+### PATCH controller - başarılı title
 PATCH http://localhost:3000/events/1
 Content-Type: application/json
 
 {
-  "title": "Advanced JavaScript Istanbul Meetup"
+  "title": "Controller Test Event"
 }
 
 
-### Event güncelle - capacity
+### PATCH controller - başarılı capacity
 PATCH http://localhost:3000/events/1
 Content-Type: application/json
 
 {
-  "capacity": 75
+  "capacity": 90
 }
 
 
-### Event güncelle - startsAt
+### PATCH controller - geçersiz capacity
 PATCH http://localhost:3000/events/1
 Content-Type: application/json
 
 {
-  "startsAt": "2026-12-25T20:00:00Z"
+  "capacity": -10
 }
 
 
-### Event güncelle - Open -> Completed
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{
-  "status": "Completed"
-}
-
-
-### Event güncelle - geçersiz status
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{
-  "status": "Banana"
-}
-
-
-### Event güncelle - izin verilmeyen alan
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{
-  "id": 999
-}
-
-
-### Event güncelle - boş body
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{}
-
-
-### Event güncelle - olmayan event
+### PATCH controller - olmayan event
 PATCH http://localhost:3000/events/999
 Content-Type: application/json
 
@@ -144,13 +34,10 @@ Content-Type: application/json
 }
 
 
-### Event sil - geçerli
-DELETE http://localhost:3000/events/2
+### PATCH controller - yasak status geçişi
+PATCH http://localhost:3000/events/2
+Content-Type: application/json
 
-
-### Event sil - olmayan event
-DELETE http://localhost:3000/events/999
-
-
-### Event sil - geçersiz ID
-DELETE http://localhost:3000/events/abc
+{
+  "status": "Completed"
+}

@@ -165,26 +165,21 @@ function createEventController(
 
     res.status(201).json(newEvent);
 }
-// Event ID middleware
-function validateEventId(req: Request, _res: Response, next: NextFunction) {
-    const eventId = Number(req.params.id);
+function updateEvent(
+    eventId: number,
+    update: EventUpdate,
+): Event | undefined {
+    const event = events.find((evn) => evn.id === eventId);
 
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-        return next(new AppError("Geçersiz event ID.", 400));
+    if (!event) {
+        return undefined;
     }
 
-    next();
+    Object.assign(event, update);
+
+    return event;
 }
-
-// Routes
-
-app.get("/events", getAllEventsController);
-
-app.get("/events/:id", validateEventId, getEventByIdController);
-
-app.post("/events", createEventController);
-
-app.patch("/events/:id", validateEventId, (req, res, next) => {
+function updateEventController(req: Request, res: Response, next: NextFunction) {
     const eventId = Number(req.params.id);
 
     const event = events.find((evn) => evn.id === eventId);
@@ -291,10 +286,36 @@ app.patch("/events/:id", validateEventId, (req, res, next) => {
         }
     }
 
-    Object.assign(event, update);
+    const updatedEvent = updateEvent(eventId, update);
 
-    res.json(event);
-});
+    if (!updatedEvent) {
+        return next(new AppError("Event bulunamadı.", 404));
+    }
+
+    res.json(updatedEvent);
+
+}
+
+// Event ID middleware
+function validateEventId(req: Request, _res: Response, next: NextFunction) {
+    const eventId = Number(req.params.id);
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return next(new AppError("Geçersiz event ID.", 400));
+    }
+
+    next();
+}
+
+// Routes
+
+app.get("/events", getAllEventsController);
+
+app.get("/events/:id", validateEventId, getEventByIdController);
+
+app.post("/events", createEventController);
+
+app.patch("/events/:id", validateEventId, updateEventController );
 
 app.delete("/events/:id", validateEventId, (req, res, next) => {
     const eventId = Number(req.params.id);
