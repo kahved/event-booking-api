@@ -1,11 +1,43 @@
-### başarılı silme
-DELETE http://localhost:3000/events/2
+### Draft -> Open | 200
+PATCH http://localhost:3000/events/2
+Content-Type: application/json
 
-### silindiğini doğrula
-GET http://localhost:3000/events/2
+{
+  "status": "Open"
+}
 
-### olmayan event
-DELETE http://localhost:3000/events/999
 
-### geçersiz ID
-DELETE http://localhost:3000/events/abc
+### Server restart sonrası: Draft -> Completed | 400
+PATCH http://localhost:3000/events/2
+Content-Type: application/json
+
+{
+  "status": "Completed"
+}
+
+
+### Open -> Cancelled | 200
+PATCH http://localhost:3000/events/1
+Content-Type: application/json
+
+{
+  "status": "Cancelled"
+}
+
+
+### Server restart sonrası: Open -> Draft | 400
+PATCH http://localhost:3000/events/1
+Content-Type: application/json
+
+{
+  "status": "Draft"
+}
+
+
+### Geçersiz runtime değeri | 400
+PATCH http://localhost:3000/events/1
+Content-Type: application/json
+
+{
+  "status": "Banana"
+}

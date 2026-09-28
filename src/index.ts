@@ -115,6 +115,7 @@ function createEvent(input: CreateEventInput): Event {
 
     return newEvent;
 }
+
 function createEventController(
     req: Request,
     res: Response,
@@ -175,6 +176,33 @@ function updateEvent(eventId: number, update: EventUpdate): Event | undefined {
     Object.assign(event, update);
 
     return event;
+}
+
+function updateStatusLogic(
+    currentStatus: EventStatus,
+    newStatus: EventStatus,
+): boolean {
+    if (currentStatus === "Cancelled" || currentStatus === "Completed") {
+        return false;
+    }
+
+    if (currentStatus === "Draft") {
+        return newStatus === "Open" || newStatus === "Cancelled";
+    }
+
+    if (currentStatus === "Open") {
+        return (
+            newStatus === "SoldOut" ||
+            newStatus === "Cancelled" ||
+            newStatus === "Completed"
+        );
+    }
+
+    if (currentStatus === "SoldOut") {
+        return newStatus === "Cancelled" || newStatus === "Completed";
+    }
+
+    return false;
 }
 function updateEventController(
     req: Request,
@@ -255,36 +283,11 @@ function updateEventController(
         if (!isEventStatus(status)) {
             return next(new AppError("Geçersiz status değeri.", 400));
         }
-
-        if (event.status === "Cancelled" || event.status === "Completed") {
+        if (!updateStatusLogic(event.status, status)) {
             return next(new AppError("Status değeri güncellenemez.", 400));
         }
 
-        if (event.status === "Draft") {
-            if (status === "Open" || status === "Cancelled") {
-                update.status = status;
-            }
-        }
-
-        if (event.status === "Open") {
-            if (
-                status === "SoldOut" ||
-                status === "Cancelled" ||
-                status === "Completed"
-            ) {
-                update.status = status;
-            }
-        }
-
-        if (event.status === "SoldOut") {
-            if (status === "Cancelled" || status === "Completed") {
-                update.status = status;
-            }
-        }
-
-        if (update.status === undefined) {
-            return next(new AppError("Status değeri güncellenemez.", 400));
-        }
+        update.status = status;
     }
 
     const updatedEvent = updateEvent(eventId, update);
@@ -295,19 +298,6 @@ function updateEventController(
 
     res.json(updatedEvent);
 }
-
-// Event ID middleware
-function validateEventId(req: Request, _res: Response, next: NextFunction) {
-    const eventId = Number(req.params.id);
-
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-        return next(new AppError("Geçersiz event ID.", 400));
-    }
-
-    next();
-}
-
-// Routes
 function deleteEvent(eventId: number) {
     const eventIndex = events.findIndex((evn) => evn.id === eventId);
     if (eventIndex === -1) {
@@ -329,6 +319,19 @@ function deleteEventController(
     }
     res.status(204).send();
 }
+
+// Event ID middleware
+function validateEventId(req: Request, _res: Response, next: NextFunction) {
+    const eventId = Number(req.params.id);
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return next(new AppError("Geçersiz event ID.", 400));
+    }
+
+    next();
+}
+
+// Routes
 
 app.get("/events", getAllEventsController);
 
