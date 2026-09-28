@@ -165,10 +165,7 @@ function createEventController(
 
     res.status(201).json(newEvent);
 }
-function updateEvent(
-    eventId: number,
-    update: EventUpdate,
-): Event | undefined {
+function updateEvent(eventId: number, update: EventUpdate): Event | undefined {
     const event = events.find((evn) => evn.id === eventId);
 
     if (!event) {
@@ -179,7 +176,11 @@ function updateEvent(
 
     return event;
 }
-function updateEventController(req: Request, res: Response, next: NextFunction) {
+function updateEventController(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     const eventId = Number(req.params.id);
 
     const event = events.find((evn) => evn.id === eventId);
@@ -293,7 +294,6 @@ function updateEventController(req: Request, res: Response, next: NextFunction) 
     }
 
     res.json(updatedEvent);
-
 }
 
 // Event ID middleware
@@ -308,6 +308,27 @@ function validateEventId(req: Request, _res: Response, next: NextFunction) {
 }
 
 // Routes
+function deleteEvent(eventId: number) {
+    const eventIndex = events.findIndex((evn) => evn.id === eventId);
+    if (eventIndex === -1) {
+        return false;
+    }
+    events.splice(eventIndex, 1);
+    return true;
+}
+
+function deleteEventController(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
+    const eventId = Number(req.params.id);
+
+    if (!deleteEvent(eventId)) {
+        return next(new AppError("Event bulunamadı.", 404));
+    }
+    res.status(204).send();
+}
 
 app.get("/events", getAllEventsController);
 
@@ -315,21 +336,9 @@ app.get("/events/:id", validateEventId, getEventByIdController);
 
 app.post("/events", createEventController);
 
-app.patch("/events/:id", validateEventId, updateEventController );
+app.patch("/events/:id", validateEventId, updateEventController);
 
-app.delete("/events/:id", validateEventId, (req, res, next) => {
-    const eventId = Number(req.params.id);
-
-    const eventIndex = events.findIndex((evn) => evn.id === eventId);
-
-    if (eventIndex === -1) {
-        return next(new AppError("Event bulunamadı.", 404));
-    }
-
-    events.splice(eventIndex, 1);
-
-    res.status(204).send();
-});
+app.delete("/events/:id", validateEventId, deleteEventController);
 
 // Global error handler
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {

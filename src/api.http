@@ -1,43 +1,11 @@
-### PATCH controller - başarılı title
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
+### başarılı silme
+DELETE http://localhost:3000/events/2
 
-{
-  "title": "Controller Test Event"
-}
+### silindiğini doğrula
+GET http://localhost:3000/events/2
 
+### olmayan event
+DELETE http://localhost:3000/events/999
 
-### PATCH controller - başarılı capacity
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{
-  "capacity": 90
-}
-
-
-### PATCH controller - geçersiz capacity
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
-
-{
-  "capacity": -10
-}
-
-
-### PATCH controller - olmayan event
-PATCH http://localhost:3000/events/999
-Content-Type: application/json
-
-{
-  "title": "Test"
-}
-
-
-### PATCH controller - yasak status geçişi
-PATCH http://localhost:3000/events/2
-Content-Type: application/json
-
-{
-  "status": "Completed"
-}
+### geçersiz ID
+DELETE http://localhost:3000/events/abc
