@@ -25,10 +25,18 @@ type Event = {
     title: string;
     capacity: number;
     status: EventStatus;
+    registeredCount: number;
+};
+type Registration = {
+    id: number;
+    eventId: number;
+    name: string;
+    email: string;
+    registeredAt: string;
 };
 
 type EventUpdate = Partial<Omit<Event, "id">>;
-type CreateEventInput = Omit<Event, "id">;
+type CreateEventInput = Omit<Event, "id" | "registeredCount">;
 
 // Özel hata sınıfı
 class AppError extends Error {
@@ -56,6 +64,7 @@ const events: Event[] = [
         title: "JavaScript Istanbul Meetup",
         capacity: 50,
         status: "Open",
+        registeredCount: 0,
     },
     {
         id: 2,
@@ -63,9 +72,10 @@ const events: Event[] = [
         title: "Backend Developers Conference",
         capacity: 120,
         status: "Draft",
+        registeredCount: 0,
     },
 ];
-
+const registrations: Registration[] = [];
 // Fonksiyonlar
 function isEventStatus(value: unknown): value is EventStatus {
     return typeof value === "string" && VALID_STATUSES.includes(value);
@@ -109,6 +119,7 @@ function createEvent(input: CreateEventInput): Event {
         capacity: input.capacity,
         status: input.status,
         startsAt: input.startsAt,
+        registeredCount: 0,
     };
 
     events.push(newEvent);
@@ -333,12 +344,16 @@ function validateEventId(req: Request, _res: Response, next: NextFunction) {
 
 // Routes
 
+function registerCreate(req: Request, res: Response, next: NextFunction) {
+    const id = Number(req.params.id);
+}
 app.get("/events", getAllEventsController);
 
 app.get("/events/:id", validateEventId, getEventByIdController);
 
 app.post("/events", createEventController);
 
+app.post("/events/:id/registrations", validateEventId);
 app.patch("/events/:id", validateEventId, updateEventController);
 
 app.delete("/events/:id", validateEventId, deleteEventController);
