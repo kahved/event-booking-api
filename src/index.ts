@@ -34,8 +34,7 @@ type Registration = {
     email: string;
     registeredAt: string;
 };
-
-type EventUpdate = Partial<Omit<Event, "id">>;
+type EventUpdate = Partial<Omit<Event, "id" | "registeredCount">>;
 type CreateEventInput = Omit<Event, "id" | "registeredCount">;
 
 // Özel hata sınıfı
@@ -83,6 +82,11 @@ function isEventStatus(value: unknown): value is EventStatus {
 
 function getNextEventId(events: Event[]): number {
     return events.length > 0 ? Math.max(...events.map((evn) => evn.id)) + 1 : 1;
+}
+function getNextRegistrationId(registrations: Registration[]): number {
+    return registrations.length > 0
+        ? Math.max(...registrations.map((registration) => registration.id)) + 1
+        : 1;
 }
 function findEventById(eventId: number): Event | undefined {
     return events.find((evn) => evn.id === eventId);
@@ -343,9 +347,64 @@ function validateEventId(req: Request, _res: Response, next: NextFunction) {
 }
 
 // Routes
+function createRegistration(
+    event: Event,
+    name: string,
+    email: string,
+): Registration {
+    const newRegistration: Registration = {
+        id: getNextRegistrationId(registrations),
+        eventId: event.id,
+        name: name.trim(),
+        email: email.trim(),
+        registeredAt: new Date().toISOString(),
+    };
 
-function registerCreate(req: Request, res: Response, next: NextFunction) {
-    const id = Number(req.params.id);
+    registrations.push(newRegistration);
+    event.registeredCount += 1;
+    return newRegistration;
+}
+function registrationController(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return next(new AppError("Geçersiz registration verisi.", 400));
+    }
+    const eventId = Number(req.params.id);
+
+    const event = events.find((evn) => evn.id === eventId);
+    if (!event) {
+        return next(new AppError("Event bulunamadı.", 404));
+    }
+    if (event.status !== "Open") {
+        return next(new AppError("Etkinliğe kayıt yapılamaz", 400));
+    }
+    if (event.registeredCount >= event.capacity) {
+        return next(new AppError("Etkinliğe kapasitesi dolu", 400));
+    }
+    const { name, email } = req.body;
+
+    if (typeof name !== "string" || name.trim() === "") {
+        return next(new AppError("Geçersiz name bilgisi.", 400));
+    }
+
+    if (
+        typeof email !== "string" ||
+        email.trim() === "" ||
+        !email.includes("@")
+    ) {
+        return next(new AppError("Geçersiz email bilgisi.", 400));
+    }
+
+    const newRegistration = createRegistration(
+        event,
+        name.trim(),
+        email.trim(),
+    );
+
+    return res.status(201).json(newRegistration);
 }
 app.get("/events", getAllEventsController);
 
@@ -353,7 +412,7 @@ app.get("/events/:id", validateEventId, getEventByIdController);
 
 app.post("/events", createEventController);
 
-app.post("/events/:id/registrations", validateEventId);
+app.post("/events/:id/registrations", validateEventId, registrationController);
 app.patch("/events/:id", validateEventId, updateEventController);
 
 app.delete("/events/:id", validateEventId, deleteEventController);

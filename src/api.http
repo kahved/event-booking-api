@@ -1,18 +1,12 @@
-### Existing events
-GET http://localhost:3000/events
-
-
-### Create event
-POST http://localhost:3000/events
+### Tek registration
+POST http://localhost:3000/events/1/registrations
 Content-Type: application/json
 
 {
-  "title": "TypeScript Backend Workshop",
-  "capacity": 30,
-  "status": "Open",
-  "startsAt": "2026-12-22T18:00:00Z"
+  "name": "Ayşe Yılmaz",
+  "email": "ayse@example.com"
 }
 
+###
 
-### Check created event
-GET http://localhost:3000/events
+GET http://localhost:3000/events/1
