@@ -397,6 +397,17 @@ function registrationController(
     ) {
         return next(new AppError("Geçersiz email bilgisi.", 400));
     }
+const normalizedEmail = email.trim().toLowerCase();
+
+const isAlreadyRegistered = registrations.some(
+    (reg) =>
+        reg.email.trim().toLowerCase() === normalizedEmail &&
+        reg.eventId === eventId,
+);
+
+    if (isAlreadyRegistered) {
+        return next(new AppError("Zaten kayıt yaptırdınız.", 409));
+    }
 
     const newRegistration = createRegistration(
         event,
