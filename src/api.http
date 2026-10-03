@@ -1,12 +1,36 @@
-### Tek registration
+### 1. kayıt | 201
 POST http://localhost:3000/events/1/registrations
 Content-Type: application/json
 
 {
-  "name": "Ayşe Yılmaz",
+  "name": "Ayşe",
   "email": "ayse@example.com"
 }
 
-###
 
+### Henüz dolmadı | Open + count 1
 GET http://localhost:3000/events/1
+
+
+### 2. kayıt | 201
+POST http://localhost:3000/events/1/registrations
+Content-Type: application/json
+
+{
+  "name": "Mehmet",
+  "email": "mehmet@example.com"
+}
+
+
+### Artık doldu | SoldOut + count 2
+GET http://localhost:3000/events/1
+
+
+### 3. kayıt artık başarısız | 400
+POST http://localhost:3000/events/1/registrations
+Content-Type: application/json
+
+{
+  "name": "Zeynep",
+  "email": "zeynep@example.com"
+}

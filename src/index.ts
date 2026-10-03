@@ -61,7 +61,7 @@ const events: Event[] = [
         id: 1,
         startsAt: "2026-12-10T17:00:00Z",
         title: "JavaScript Istanbul Meetup",
-        capacity: 50,
+        capacity: 2,
         status: "Open",
         registeredCount: 0,
     },
@@ -362,6 +362,11 @@ function createRegistration(
 
     registrations.push(newRegistration);
     event.registeredCount += 1;
+
+    if (event.registeredCount >= event.capacity) {
+        event.status = "SoldOut";
+    }
+
     return newRegistration;
 }
 function registrationController(
@@ -397,13 +402,13 @@ function registrationController(
     ) {
         return next(new AppError("Geçersiz email bilgisi.", 400));
     }
-const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
-const isAlreadyRegistered = registrations.some(
-    (reg) =>
-        reg.email.trim().toLowerCase() === normalizedEmail &&
-        reg.eventId === eventId,
-);
+    const isAlreadyRegistered = registrations.some(
+        (reg) =>
+            reg.email.trim().toLowerCase() === normalizedEmail &&
+            reg.eventId === eventId,
+    );
 
     if (isAlreadyRegistered) {
         return next(new AppError("Zaten kayıt yaptırdınız.", 409));
@@ -412,7 +417,7 @@ const isAlreadyRegistered = registrations.some(
     const newRegistration = createRegistration(
         event,
         name.trim(),
-        email.trim(),
+        normalizedEmail,
     );
 
     return res.status(201).json(newRegistration);
