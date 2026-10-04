@@ -1,36 +1,42 @@
-### 1. kayıt | 201
+### 1. Registration oluştur
 POST http://localhost:3000/events/1/registrations
 Content-Type: application/json
 
 {
-  "name": "Ayşe",
+  "name": "Ayşe Yılmaz",
   "email": "ayse@example.com"
 }
 
 
-### Henüz dolmadı | Open + count 1
-GET http://localhost:3000/events/1
-
-
-### 2. kayıt | 201
+### 2. İkinci registration oluştur
 POST http://localhost:3000/events/1/registrations
 Content-Type: application/json
 
 {
-  "name": "Mehmet",
+  "name": "Mehmet Kaya",
   "email": "mehmet@example.com"
 }
 
 
-### Artık doldu | SoldOut + count 2
+### 3. Event doldu mu kontrol et
 GET http://localhost:3000/events/1
 
 
-### 3. kayıt artık başarısız | 400
-POST http://localhost:3000/events/1/registrations
-Content-Type: application/json
+### 4. Registration 1'i sil
+DELETE http://localhost:3000/events/1/registrations/1
 
-{
-  "name": "Zeynep",
-  "email": "zeynep@example.com"
-}
+
+### 5. Event tekrar açıldı mı?
+GET http://localhost:3000/events/1
+
+
+### 6. Aynı registration tekrar silinemez
+DELETE http://localhost:3000/events/1/registrations/1
+
+
+### 7. Olmayan event
+DELETE http://localhost:3000/events/999/registrations/2
+
+
+### 8. Geçersiz registration id
+DELETE http://localhost:3000/events/1/registrations/abc

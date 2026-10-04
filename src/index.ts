@@ -422,6 +422,50 @@ function registrationController(
 
     return res.status(201).json(newRegistration);
 }
+function deleteRegistration(event: Event, registration: Registration) {
+    const index = registrations.findIndex((r) => r.id === registration.id);
+    if (index !== -1) {
+        registrations.splice(index, 1);
+    }
+
+    event.registeredCount = Math.max(0, event.registeredCount - 1);
+if (
+    event.status === "SoldOut" &&
+    event.registeredCount < event.capacity
+) {
+    event.status = "Open";
+}
+}
+function deleteRegistrationController(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
+    const eventId = Number(req.params.eventId);
+    const registrationId = Number(req.params.registrationId);
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        return next(new AppError("Geçersiz event ID.", 400));
+    }
+
+    if (!Number.isInteger(registrationId) || registrationId <= 0) {
+        return next(new AppError("Geçersiz event reg ID.", 400));
+    }
+
+    const event = events.find((evn) => evn.id === eventId);
+    if (!event) {
+        return next(new AppError("Event bulunamadı.", 404));
+    }
+    const registration = registrations.find(
+        (rgs) => rgs.id === registrationId && rgs.eventId === eventId,
+    );
+    if (!registration) {
+        return next(new AppError("Bu etkinliğe ait kayıt bulunamadı.", 404));
+    }
+
+    deleteRegistration(event, registration);
+return res.status(204).send();
+}
 app.get("/events", getAllEventsController);
 
 app.get("/events/:id", validateEventId, getEventByIdController);
@@ -429,9 +473,15 @@ app.get("/events/:id", validateEventId, getEventByIdController);
 app.post("/events", createEventController);
 
 app.post("/events/:id/registrations", validateEventId, registrationController);
+
 app.patch("/events/:id", validateEventId, updateEventController);
 
 app.delete("/events/:id", validateEventId, deleteEventController);
+
+app.delete(
+    "/events/:eventId/registrations/:registrationId",
+    deleteRegistrationController,
+);
 
 // Global error handler
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
