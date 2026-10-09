@@ -48,3 +48,27 @@ test("POST /events geçerli veriyle 201 ve oluşturulan event'i dönmeli", async
     expect(response.body.registeredCount).toBe(0);
     expect(typeof response.body.id).toBe("number");
 });
+
+test("Registration bulunan event silinmemeli", async () => {
+    const event = "/events/1";
+    const registrationUrl = "/events/1/registrations";
+    const regToEv1 = await request(app).post(registrationUrl).send({
+        name: "Ayşe Yılmaz",
+        email: "ayse@example.com",
+    });
+
+    expect(regToEv1.status).toBe(201);
+    const regId = regToEv1.body.id;
+    const delEv1 = await request(app).delete(event);
+    expect(delEv1.status).toBe(409);
+    const getEv1 = await request(app).get(event);
+    expect(getEv1.body.registeredCount).toBe(1);
+
+    const delEv1Reg1 = await request(app).delete(`${registrationUrl}/${regId}`);
+
+    expect(delEv1Reg1.status).toBe(204);
+    const delEv1AGAIN = await request(app).delete(event);
+    expect(delEv1AGAIN.status).toBe(204);
+    const getEv1AGAIN = await request(app).get(event);
+    expect(getEv1AGAIN.status).toBe(404);
+});

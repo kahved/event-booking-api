@@ -34,6 +34,7 @@ type Registration = {
     email: string;
     registeredAt: string;
 };
+type DeleteEventResult = "deleted" | "not-found" | "has-registrations";
 type EventUpdate = Partial<Omit<Event, "id" | "registeredCount">>;
 type CreateEventInput = Omit<Event, "id" | "registeredCount">;
 
@@ -79,7 +80,6 @@ function createInitialEvents(): Event[] {
 
 const events: Event[] = createInitialEvents();
 const registrations: Registration[] = [];
-
 
 // Fonksiyonlar
 export function resetData() {
@@ -325,13 +325,18 @@ function updateEventController(
 
     res.json(updatedEvent);
 }
-function deleteEvent(eventId: number) {
+function deleteEvent(eventId: number): DeleteEventResult {
     const eventIndex = events.findIndex((evn) => evn.id === eventId);
     if (eventIndex === -1) {
-        return false;
+        return "not-found";
+    }
+    if (
+        registrations.some((registration) => registration.eventId === eventId)
+    ) {
+        return "has-registrations";
     }
     events.splice(eventIndex, 1);
-    return true;
+    return "deleted";
 }
 
 function deleteEventController(
@@ -340,11 +345,16 @@ function deleteEventController(
     next: NextFunction,
 ) {
     const eventId = Number(req.params.id);
-
-    if (!deleteEvent(eventId)) {
+    const result = deleteEvent(eventId);
+    if (result === "deleted") {
+        return res.status(204).send();
+    }
+    if (result === "not-found") {
         return next(new AppError("Event bulunamadı.", 404));
     }
-    res.status(204).send();
+    if (result === "has-registrations") {
+        return next(new AppError("Eventte registrations var", 409));
+    }
 }
 
 // Event ID middleware
