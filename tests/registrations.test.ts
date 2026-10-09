@@ -92,3 +92,39 @@ test("Kapasite dolunca event SoldOut olmalı ve yeni kayıt reddedilmeli", async
     expect(updatedEvent.body.registeredCount).toBe(2);
     expect(updatedEvent.body.status).toBe("SoldOut");
 });
+
+test("Kayıtlaş başarıyla oluşturulup reg 2 kere silinmemeli", async () => {
+    const newEvent = await request(app).post("/events").send({
+        title: "Backend Testing Workshop",
+        capacity: 2,
+        status: "Open",
+        startsAt: "2026-12-25T18:00:00Z",
+    });
+    expect(newEvent.status).toBe(201);
+    const newEventId = newEvent.body.id;
+    const url = `/events/${newEventId}/registrations`;
+    const newReg1 = await request(app).post(url).send({
+        name: "Ayşe Yılmaz",
+        email: "ayse@example.com",
+    });
+    const newReg2 = await request(app).post(url).send({
+        name: "Mehmet Kaya",
+        email: "mehmet@example.com",
+    });
+    expect(newReg1.status).toBe(201);
+    expect(newReg2.status).toBe(201);
+    const updatedEvent = await request(app).get(`/events/${newEventId}`);
+    expect(updatedEvent.body.registeredCount).toBe(2);
+    expect(updatedEvent.body.status).toBe("SoldOut");
+    const newReg1Id = newReg1.body.id;
+    const deleteUrl = `/events/${newEventId}/registrations/${newReg1Id}`;
+    const deleteReg = await request(app).delete(deleteUrl);
+    expect(deleteReg.status).toBe(204);
+    const eventAfterDelete = await request(app).get(`/events/${newEventId}`);
+
+    expect(eventAfterDelete.status).toBe(200);
+    expect(eventAfterDelete.body.registeredCount).toBe(1);
+    expect(eventAfterDelete.body.status).toBe("Open");
+    const deleteRegAgain = await request(app).delete(deleteUrl);
+    expect(deleteRegAgain.status).toBe(404);
+});
