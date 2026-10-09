@@ -128,3 +128,25 @@ test("Kayıtlaş başarıyla oluşturulup reg 2 kere silinmemeli", async () => {
     const deleteRegAgain = await request(app).delete(deleteUrl);
     expect(deleteRegAgain.status).toBe(404);
 });
+
+test("Yanlış event silmesine rağmen count hala 1 olmalı ve gerçek event 204 dönmeli", async () => {
+    const newReg1 = await request(app).post("/events/1/registrations").send({
+        name: "Ayşe Yılmaz",
+        email: "ayse@example.com",
+    });
+    expect(newReg1.status).toBe(201);
+    const newRegId = newReg1.body.id;
+
+    const deleteWrong = await request(app).delete(
+        `/events/2/registrations/${newRegId}`,
+    );
+    expect(deleteWrong.status).toBe(404);
+    const getEvent1 = await request(app).get("/events/1");
+    expect(getEvent1.body.registeredCount).toBe(1);
+    const deleteReal = await request(app).delete(
+        `/events/1/registrations/${newRegId}`,
+    );
+    expect(deleteReal.status).toBe(204);
+    const getEvent1AGAIN = await request(app).get("/events/1");
+    expect(getEvent1AGAIN.body.registeredCount).toBe(0);
+});
