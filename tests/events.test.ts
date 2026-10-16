@@ -1,7 +1,7 @@
 import { test, expect, beforeEach } from "vitest";
 import request from "supertest";
-import app, { resetData } from "../src/app.js";
-
+import app from "../src/app.js";
+import { resetData } from "../src/data/store.js";
 beforeEach(() => {
     resetData();
 });

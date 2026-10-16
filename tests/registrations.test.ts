@@ -1,7 +1,7 @@
 import { test, expect, beforeEach } from "vitest";
 import request from "supertest";
-import app, { resetData } from "../src/app.js";
-
+import app from "../src/app.js";
+import { resetData } from "../src/data/store.js";
 beforeEach(() => {
     resetData();
 });
@@ -49,18 +49,6 @@ test("Aynı event ve email ile ikinci registration 409 dönmeli", async () => {
 
     expect(getResponse.body.registeredCount).toBe(1);
 });
-
-/* POST /events — kapasitesi 2 olan event oluştur → 201
-POST /events/:id/registrations — Ayşe kayıt olur → 201
-POST /events/:id/registrations — Mehmet kayıt olur → 201
-POST /events/:id/registrations — Zeynep kayıt olmaya çalışır → 400
-GET /events/:id — registeredCount: 2, status: "SoldOut" 
-{
-  "title": "Backend Testing Workshop",
-  "capacity": 2,
-  "status": "Open",
-  "startsAt": "2026-12-25T18:00:00Z"
-}*/
 
 test("Kapasite dolunca event SoldOut olmalı ve yeni kayıt reddedilmeli", async () => {
     const newEvent = await request(app).post("/events").send({

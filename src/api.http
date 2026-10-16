@@ -1,23 +1,13 @@
-### 1. Ayşe'yi event 1'e kaydet
-POST http://localhost:3000/events/1/registrations
+### Başlangıç verileri
+GET http://localhost:3000/events
+
+### Yeni event oluştur
+POST http://localhost:3000/events
 Content-Type: application/json
 
 {
-  "name": "Ayşe Yılmaz",
-  "email": "ayse@example.com"
+  "title": "Backend Architecture Workshop",
+  "capacity": 20,
+  "status": "Open",
+  "startsAt": "2026-12-30T18:00:00Z"
 }
-
-### 2. Kayıt varken event silinmemeli
-DELETE http://localhost:3000/events/1
-
-### 3. Event hâlâ mevcut
-GET http://localhost:3000/events/1
-
-### 4. Ayşe'nin kaydını sil
-DELETE http://localhost:3000/events/1/registrations/1
-
-### 5. Artık event silinebilmeli
-DELETE http://localhost:3000/events/1
-
-### 6. Event bulunamamalı
-GET http://localhost:3000/events/1
