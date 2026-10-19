@@ -1,5 +1,11 @@
 import type { Event,  } from "../types/event.js";
 import type { Registration } from "../types/registration.js";
+
+let nextRegistrationId = 4;
+
+export function getNextRegistrationId(): number {
+    return nextRegistrationId++;
+}
 function createInitialEvents(): Event[] {
     return [
         {
@@ -35,6 +41,6 @@ export const registrations: Registration[] = [];
 export function resetData() {
     events.splice(0, events.length);
     events.push(...createInitialEvents());
-
+nextRegistrationId = 4
     registrations.splice(0, registrations.length);
 }

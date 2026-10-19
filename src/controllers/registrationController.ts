@@ -18,12 +18,6 @@ export function registrationController(
     if (!event) {
         return next(new AppError("Event bulunamadı.", 404));
     }
-    if (event.status !== "Open") {
-        return next(new AppError("Etkinliğe kayıt yapılamaz", 400));
-    }
-    if (event.registeredCount >= event.capacity) {
-        return next(new AppError("Etkinliğe kapasitesi dolu", 400));
-    }
     const { name, email } = req.body;
 
     if (typeof name !== "string" || name.trim() === "") {
@@ -39,23 +33,23 @@ export function registrationController(
     }
     const normalizedEmail = email.trim().toLowerCase();
 
-    const isAlreadyRegistered = registrations.some(
-        (reg) =>
-            reg.email.trim().toLowerCase() === normalizedEmail &&
-            reg.eventId === eventId,
-    );
-
-    if (isAlreadyRegistered) {
-        return next(new AppError("Zaten kayıt yaptırdınız.", 409));
-    }
-
-    const newRegistration = createRegistration(
+    const result = createRegistration(
         event,
         name.trim(),
         normalizedEmail,
     );
 
-    return res.status(201).json(newRegistration);
+    if ("reason" in result) {
+        const errors = {
+            "event-not-open": new AppError("Etkinliğe kayıt yapılamaz", 400),
+            "capacity-full": new AppError("Etkinliğe kapasitesi dolu", 400),
+            "already-registered": new AppError("Zaten kayıt yaptırdınız.", 409),
+        };
+
+        return next(errors[result.reason]);
+    }
+
+    return res.status(201).json(result.registration);
 }
 
 export function deleteRegistrationController(

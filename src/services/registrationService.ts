@@ -1,22 +1,40 @@
 import type { Registration } from "../types/registration.js";
-import { registrations } from "../data/store.js";
+import { registrations, getNextRegistrationId } from "../data/store.js";
 import type { Event } from "../types/event.js";
 
-function getNextRegistrationId(registrations: Registration[]): number {
-    return registrations.length > 0
-        ? Math.max(...registrations.map((registration) => registration.id)) + 1
-        : 1;
-}
+export type CreateRegistrationResult =
+    | { registration: Registration }
+    | { reason: "event-not-open" | "capacity-full" | "already-registered" };
+
 export function createRegistration(
     event: Event,
     name: string,
     email: string,
-): Registration {
+): CreateRegistrationResult {
+    if (event.status !== "Open") {
+        return { reason: "event-not-open" };
+    }
+
+    if (event.registeredCount >= event.capacity) {
+        return { reason: "capacity-full" };
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const isAlreadyRegistered = registrations.some(
+        (registration) =>
+            registration.eventId === event.id &&
+            registration.email.trim().toLowerCase() === normalizedEmail,
+    );
+
+    if (isAlreadyRegistered) {
+        return { reason: "already-registered" };
+    }
+
     const newRegistration: Registration = {
-        id: getNextRegistrationId(registrations),
+        id: getNextRegistrationId(),
         eventId: event.id,
         name: name.trim(),
-        email: email.trim(),
+        email: normalizedEmail,
         registeredAt: new Date().toISOString(),
     };
 
@@ -27,17 +45,28 @@ export function createRegistration(
         event.status = "SoldOut";
     }
 
-    return newRegistration;
+    return { registration: newRegistration };
 }
 
-export function deleteRegistration(event: Event, registration: Registration) {
-    const index = registrations.findIndex((r) => r.id === registration.id);
-    if (index !== -1) {
-        registrations.splice(index, 1);
+export function deleteRegistration(
+    event: Event,
+    registration: Registration,
+): boolean {
+    const index = registrations.findIndex(
+        (candidate) =>
+            candidate.id === registration.id && candidate.eventId === event.id,
+    );
+
+    if (index === -1) {
+        return false;
     }
+
+    registrations.splice(index, 1);
 
     event.registeredCount = Math.max(0, event.registeredCount - 1);
     if (event.status === "SoldOut" && event.registeredCount < event.capacity) {
         event.status = "Open";
     }
+
+    return true;
 }
