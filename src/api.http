@@ -1,13 +1,23 @@
-### Başlangıç verileri
-GET http://localhost:3000/events
+### Open etkinliğin uygunluğu
+GET http://localhost:3100/events/1/availability
 
-### Yeni event oluştur
-POST http://localhost:3000/events
+### Draft etkinliğin uygunluğu
+GET http://localhost:3100/events/2/availability
+
+### Bulunamayan etkinlik
+GET http://localhost:3100/events/999/availability
+
+### Geçersiz ID
+GET http://localhost:3100/events/abc/availability
+
+### Bir kayıt oluştur
+POST http://localhost:3100/events/1/registrations
 Content-Type: application/json
 
 {
-  "title": "Backend Architecture Workshop",
-  "capacity": 20,
-  "status": "Open",
-  "startsAt": "2026-12-30T18:00:00Z"
+  "name": "Mehmet Demir",
+  "email": "mehmet@example.com"
 }
+
+### Kayıttan sonraki uygunluk
+GET http://localhost:3100/events/1/availability

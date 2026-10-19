@@ -18,7 +18,16 @@ function createInitialEvents(): Event[] {
             status: "Draft",
             registeredCount: 0,
         },
+         {
+            id: 3,
+            startsAt: "2026-11-10T17:00:00Z",
+            title: "JavaScript Meetup",
+            capacity: 1,
+            status: "Open",
+            registeredCount: 0,
+        },
     ];
+    
 }
 
 export const events: Event[] = createInitialEvents();
