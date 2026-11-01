@@ -10,6 +10,10 @@ import {
     updateEvent,
 } from "../services/eventService.js";
 import { events } from "../data/store.js";
+import {
+    getAllEventsFromDB,
+    getEventByIdFromDB,
+} from "../repositories/eventRepository.js";
 const VALID_STATUSES: string[] = [
     "Draft",
     "Open",
@@ -120,7 +124,7 @@ export function updateEventController(
     }
 
     const update: EventUpdate = {};
-
+    133;
     if (fields.includes("title")) {
         const { title } = req.body;
 
@@ -189,6 +193,25 @@ export function getAllEventsController(
 ) {
     res.json(getAllEvents());
 }
+
+export const getDbEventsController = async (_req: Request, res: Response) => {
+    const events = await getAllEventsFromDB();
+    return res.status(200).json(events);
+};
+
+export const getDbEventsByIdController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
+    const eventId = Number(req.params.id);
+    const event = await getEventByIdFromDB(eventId);
+    if (!event) {
+        return next(new AppError("Event bulunamadı.", 404));
+    }
+    return res.status(200).json(event);
+};
+
 export function deleteEventController(
     req: Request,
     res: Response,

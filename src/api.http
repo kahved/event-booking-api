@@ -1,23 +1,53 @@
-### Open etkinliğin uygunluğu
-GET http://localhost:3100/events/1/availability
-
-### Draft etkinliğin uygunluğu
-GET http://localhost:3100/events/2/availability
-
-### Bulunamayan etkinlik
-GET http://localhost:3100/events/999/availability
-
-### Geçersiz ID
-GET http://localhost:3100/events/abc/availability
-
-### Bir kayıt oluştur
-POST http://localhost:3100/events/1/registrations
+### Senaryo 1: event 1 (kapasite 50, Open), 2 kayıt
+POST http://localhost:3000/events/1/registrations
 Content-Type: application/json
 
-{
-  "name": "Mehmet Demir",
-  "email": "mehmet@example.com"
-}
+{ "name": "Ali", "email": "ali@test.com" }
 
-### Kayıttan sonraki uygunluk
-GET http://localhost:3100/events/1/availability
+###
+POST http://localhost:3000/events/1/registrations
+Content-Type: application/json
+
+{ "name": "Veli", "email": "veli@test.com" }
+
+###
+PATCH http://localhost:3000/events/1
+Content-Type: application/json
+
+{ "capacity": 1 }
+
+###
+GET http://localhost:3000/events/1/availability
+
+### Senaryo 2: event 3 (kapasite 1, Open)
+POST http://localhost:3000/events/3/registrations
+Content-Type: application/json
+
+{ "name": "Ayşe", "email": "ayse@test.com" }
+
+###
+PATCH http://localhost:3000/events/3
+Content-Type: application/json
+
+{ "capacity": 5 }
+
+###
+GET http://localhost:3000/events/3/availability
+
+###
+POST http://localhost:3000/events/3/registrations
+Content-Type: application/json
+
+{ "name": "Can", "email": "can@test.com" }
+
+### PostgreSQL bağlantı testi
+GET http://localhost:3000/health/db
+
+### PostgreSQL'den Event listesini getir
+GET http://localhost:3000/events/db
+
+### Var olan Event
+GET http://localhost:3000/events/db/2
+
+### Olmayan Event
+GET http://localhost:3000/events/db/99999
