@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import type { EventUpdate, EventStatus } from "../types/event.js";
+import type { EventUpdate } from "../types/event.js";
+import { VALID_STATUSES, isEventStatus } from "../validation/eventStatus.js";
 import { AppError } from "../errors/AppError.js";
 import {
     findEventById,
@@ -10,20 +11,7 @@ import {
     updateEvent,
 } from "../services/eventService.js";
 import { events } from "../data/store.js";
-import {
-    getAllEventsFromDB,
-    getEventByIdFromDB,
-} from "../repositories/eventRepository.js";
-const VALID_STATUSES: string[] = [
-    "Draft",
-    "Open",
-    "SoldOut",
-    "Cancelled",
-    "Completed",
-];
-function isEventStatus(value: unknown): value is EventStatus {
-    return typeof value === "string" && VALID_STATUSES.includes(value);
-}
+
 export function getEventByIdController(
     req: Request,
     res: Response,
@@ -124,7 +112,7 @@ export function updateEventController(
     }
 
     const update: EventUpdate = {};
-    133;
+
     if (fields.includes("title")) {
         const { title } = req.body;
 
@@ -193,24 +181,6 @@ export function getAllEventsController(
 ) {
     res.json(getAllEvents());
 }
-
-export const getDbEventsController = async (_req: Request, res: Response) => {
-    const events = await getAllEventsFromDB();
-    return res.status(200).json(events);
-};
-
-export const getDbEventsByIdController = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-) => {
-    const eventId = Number(req.params.id);
-    const event = await getEventByIdFromDB(eventId);
-    if (!event) {
-        return next(new AppError("Event bulunamadı.", 404));
-    }
-    return res.status(200).json(event);
-};
 
 export function deleteEventController(
     req: Request,

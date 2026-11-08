@@ -51,3 +51,178 @@ GET http://localhost:3000/events/db/2
 
 ### Olmayan Event
 GET http://localhost:3000/events/db/99999
+
+
+
+### 
+GET http://localhost:3000/events/db/1
+
+###
+GET http://localhost:3000/events/db/2
+
+###
+GET http://localhost:3000/events/db/99999
+
+
+### PostgreSQL'e yeni etkinlik ekle
+POST http://localhost:3000/events/db
+Content-Type: application/json
+
+{
+    "title": "PostgreSQL Backend Workshop",
+    "capacity": 20,
+    "status": "Draft",
+    "startsAt": "2026-12-20T17:00:00Z"
+}
+
+### Eklenen etkinlikleri kontrol et
+GET http://localhost:3000/events/db
+
+### Geçersiz kapasite testi
+POST http://localhost:3000/events/db
+Content-Type: application/json
+
+{
+    "title": "Invalid Workshop",
+    "capacity": -5,
+    "status": "Draft",
+    "startsAt": "2026-12-20T17:00:00Z"
+}
+
+
+### Kaydı olmayan Event'i sil (ID'yi değiştir)
+DELETE http://localhost:3000/events/db/7
+
+### Aynı Event tekrar silinirse 404
+DELETE http://localhost:3000/events/db/7
+
+### Kayıtlı kişileri bulunan Event silinemez
+DELETE http://localhost:3000/events/db/1
+
+
+###
+### Başarılı güncelleme
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "title": "Node.js Advanced Workshop"
+}
+
+### Boş başlık
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "title": "   "
+}
+
+### Olmayan Event
+PATCH http://localhost:3000/events/db/99999
+Content-Type: application/json
+
+{
+    "title": "Test Workshop"
+}
+
+### Güncellenmiş Event'i kontrol et
+GET http://localhost:3000/events/db/2
+
+###
+
+### Geçerli kapasite
+PATCH http://localhost:3000/events/db/1
+Content-Type: application/json
+
+{
+    "capacity": 5
+}
+
+### Kayıt sayısından küçük kapasite
+PATCH http://localhost:3000/events/db/1
+Content-Type: application/json
+
+{
+    "capacity": 1
+}
+
+### Geçersiz kapasite
+PATCH http://localhost:3000/events/db/1
+Content-Type: application/json
+
+{
+    "capacity": -3
+}
+###
+
+### Başarılı tarih güncellemesi
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "startsAt": "2027-01-15T18:00:00Z"
+}
+
+### Geçersiz tarih
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "startsAt": "yanlis-tarih"
+}
+
+### Olmayan Event
+PATCH http://localhost:3000/events/db/99999
+Content-Type: application/json
+
+{
+    "startsAt": "2027-01-15T18:00:00Z"
+}
+
+### Kaydedilen tarihi kontrol et
+GET http://localhost:3000/events/db/2
+### T44 — PostgreSQL status güncelleme (mevcut durumu önce GET ile kontrol et)
+GET http://localhost:3000/events/db/2
+
+### Draft -> Open: 200 (yalnızca Event hâlâ Draft ise)
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "status": "Open"
+}
+
+### Open -> Draft: 400 (izin verilmeyen geçiş)
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "status": "Draft"
+}
+
+### Geçersiz alan: 400 (status güncellenmemeli)
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "status": "Completed",
+    "unexpected": true
+}
+
+### Birden fazla alan: 400
+PATCH http://localhost:3000/events/db/2
+Content-Type: application/json
+
+{
+    "title": "New name",
+    "status": "Open"
+}
+
+### Olmayan Event: 404
+PATCH http://localhost:3000/events/db/99999
+Content-Type: application/json
+
+{
+    "status": "Open"
+}
+
