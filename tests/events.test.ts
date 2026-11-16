@@ -1,9 +1,9 @@
 import { test, expect, beforeEach } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
-import { resetData } from "../src/data/store.js";
-beforeEach(() => {
-    resetData();
+import { resetData } from "./postgresSetup.js";
+beforeEach(async () => {
+    await resetData();
 });
 test("GET /events 200 dönmeli ve body array olmalı", async () => {
     const response = await request(app).get("/events");

@@ -1,9 +1,9 @@
 import { test, expect, beforeEach } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
-import { resetData } from "../src/data/store.js";
-beforeEach(() => {
-    resetData();
+import { resetData } from "./postgresSetup.js";
+beforeEach(async () => {
+    await resetData();
 });
 
 test("200 ve canRegister = true dönmelidir.", async () => {

@@ -1,9 +1,5 @@
-import { events } from "../data/store.js";
-import { Event } from "../types/event.js";
-
-export function findEventById(eventId: number): Event | undefined {
-    return events.find((evn) => evn.id === eventId);
-}
+import type { Event } from "../types/event.js";
+export { findEventById } from "./eventService.js";
 
 export function remainingSeat(event: Event): number {
     return Math.max(0, event.capacity - event.registeredCount)

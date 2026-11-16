@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getEvent as getAvailability } from "../controllers/availabilityController.js";
 import {
     getAllEventsController,
     getEventByIdController,
@@ -14,6 +15,11 @@ import {
     updateDbEventController,
 } from "../controllers/dbEventController.js";
 import { validateEventId } from "../middleware/validateEventId.js";
+import {
+    createDbRegistrationController,
+    getDbRegistrationsController,
+    deleteDbRegistrationController,
+} from "../controllers/dbRegistrationController.js";
 
 const router = Router();
 
@@ -23,8 +29,13 @@ router.post("/db", createDbEventController);
 router.get("/db/:id", validateEventId, getDbEventsByIdController);
 router.patch("/db/:id", validateEventId, updateDbEventController);
 router.delete("/db/:id", validateEventId, deleteDbEventController);
+router.get("/db/:id/registrations", validateEventId, getDbRegistrationsController);
+router.post("/db/:id/registrations", validateEventId, createDbRegistrationController);
+router.delete("/db/:eventId/registrations/:registrationId", deleteDbRegistrationController);
+router.get("/db/:id/availability", validateEventId, getAvailability);
+router.get("/:id/registrations", validateEventId, getDbRegistrationsController);
 
-// P5: Existing in-memory routes and business rules remain operational.
+// Original P5 contract, now using PostgreSQL exclusively.
 router.get("/", getAllEventsController);
 router.post("/", createEventController);
 router.get("/:id", validateEventId, getEventByIdController);

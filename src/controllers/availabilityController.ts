@@ -6,10 +6,10 @@ import {
     canRegisterFunction,
 } from "../services/availabilityService.js";
 
-export function getEvent(req: Request, res: Response, next: NextFunction) {
+export async function getEvent(req: Request, res: Response, next: NextFunction) {
     const eventId = Number(req.params.id);
 
-    const event = findEventById(eventId);
+    const event = await findEventById(eventId);
 
     if (!event) {
         return next(new AppError("Event bulunamadı.", 404));

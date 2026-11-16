@@ -1,4 +1,5 @@
 import { pool } from "../db/pool.js";
+import type { PoolClient } from "pg";
 import type {
     CreateEventInput,
     DbCreatedEventRow,
@@ -6,7 +7,30 @@ import type {
     DeleteEventResult,
     Event,
     EventStatus,
+    EventUpdate,
 } from "../types/event.js";
+
+export async function lockEvent(client: PoolClient, id: number): Promise<Event | null> {
+    const result = await client.query<DbCreatedEventRow>(
+        'SELECT id, title, capacity, status, starts_at AS "startsAt" FROM pe WHERE id = $1 FOR UPDATE', [id],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    const count = await client.query<{ count: number }>(
+        "SELECT COUNT(*)::integer AS count FROM pr WHERE event_id = $1", [id],
+    );
+    return toEvent({ ...row, registeredCount: count.rows[0].count });
+}
+
+export async function saveEvent(client: PoolClient, event: Event, update: EventUpdate): Promise<Event> {
+    const updated = { ...event, ...update };
+    const result = await client.query<DbCreatedEventRow>(
+        `UPDATE pe SET title = $2, capacity = $3, status = $4, starts_at = $5
+         WHERE id = $1 RETURNING id, title, capacity, status, starts_at AS "startsAt"`,
+        [event.id, updated.title, updated.capacity, updated.status, updated.startsAt],
+    );
+    return toEvent({ ...result.rows[0], registeredCount: event.registeredCount });
+}
 
 /** Shared mapping from the pg TIMESTAMPTZ Date to our API's ISO string. */
 function toEvent(row: DbEventRow): Event {
@@ -76,22 +100,63 @@ export async function updateEventTitleInDB(id: number, title: string): Promise<n
 
 export type UpdateEventCapacityResult = "updated" | "not-found" | "capacity-too-low";
 
+/**
+ * Serializes capacity changes with Registration creation.
+ * Both operations lock the same pe row before counting registrations.
+ * This relies on PostgreSQL's default READ COMMITTED isolation level.
+ */
 export async function updateEventCapacityInDB(
     id: number, capacity: number,
 ): Promise<UpdateEventCapacityResult> {
-    const result = await pool.query<{ id: number }>(`
-        UPDATE pe SET capacity = $1
-        WHERE id = $2
-          AND $1 >= (SELECT COUNT(*) FROM pr WHERE pr.event_id = pe.id)
-        RETURNING id
-    `, [capacity, id]);
-    if (result.rows.length > 0) return "updated";
+    const client = await pool.connect();
+    let transactionOpen = false;
 
-    // An unsuccessful UPDATE may mean either missing Event or too-low capacity.
-    const existing = await pool.query<{ id: number }>(
-        "SELECT id FROM pe WHERE id = $1", [id],
-    );
-    return existing.rows.length > 0 ? "capacity-too-low" : "not-found";
+    try {
+        await client.query("BEGIN");
+        transactionOpen = true;
+
+        // Registration creation locks this exact Event row as well.
+        const eventResult = await client.query<{ id: number }>(
+            "SELECT id FROM pe WHERE id = $1 FOR UPDATE",
+            [id],
+        );
+
+        if (eventResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            transactionOpen = false;
+            return "not-found";
+        }
+
+        // Run this after acquiring the lock so the count is current.
+        const countResult = await client.query<{ registeredCount: number }>(
+            `SELECT COUNT(*)::integer AS "registeredCount"
+             FROM pr WHERE event_id = $1`,
+            [id],
+        );
+        const registeredCount = countResult.rows[0]?.registeredCount;
+        if (registeredCount === undefined) {
+            throw new Error("Registration sayısı alınamadı.");
+        }
+
+        if (capacity < registeredCount) {
+            await client.query("ROLLBACK");
+            transactionOpen = false;
+            return "capacity-too-low";
+        }
+
+        await client.query(
+            "UPDATE pe SET capacity = $1 WHERE id = $2",
+            [capacity, id],
+        );
+        await client.query("COMMIT");
+        transactionOpen = false;
+        return "updated";
+    } catch (error) {
+        if (transactionOpen) await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
 }
 
 export async function updateEventStartsAtInDB(

@@ -5,21 +5,20 @@ import { AppError } from "../errors/AppError.js";
 import {
     findEventById,
     createEvent,
-    updateStatusLogic,
     deleteEvent,
     getAllEvents,
     updateEvent,
 } from "../services/eventService.js";
-import { events } from "../data/store.js";
 
-export function getEventByIdController(
+
+export async function getEventByIdController(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
     const eventId = Number(req.params.id);
 
-    const event = findEventById(eventId);
+    const event = await findEventById(eventId);
 
     if (!event) {
         return next(new AppError("Event bulunamadı.", 404));
@@ -28,7 +27,7 @@ export function getEventByIdController(
     res.json(event);
 }
 
-export function createEventController(
+export async function createEventController(
     req: Request,
     res: Response,
     next: NextFunction,
@@ -69,7 +68,7 @@ export function createEventController(
         return next(new AppError('Geçersiz "startsAt" değeri.', 400));
     }
 
-    const newEvent = createEvent({
+    const newEvent = await createEvent({
         title: title.trim(),
         capacity,
         status,
@@ -79,14 +78,14 @@ export function createEventController(
     res.status(201).json(newEvent);
 }
 
-export function updateEventController(
+export async function updateEventController(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
     const eventId = Number(req.params.id);
 
-    const event = events.find((evn) => evn.id === eventId);
+    const event = await findEventById(eventId);
 
     if (!event) {
         return next(new AppError("Event bulunamadı.", 404));
@@ -158,14 +157,12 @@ export function updateEventController(
         if (!isEventStatus(status)) {
             return next(new AppError("Geçersiz status değeri.", 400));
         }
-        if (!updateStatusLogic(event.status, status)) {
-            return next(new AppError("Status değeri güncellenemez.", 400));
-        }
+
 
         update.status = status;
     }
 
-    const updatedEvent = updateEvent(eventId, update);
+    const updatedEvent = await updateEvent(eventId, update);
 
     if (!updatedEvent) {
         return next(new AppError("Event bulunamadı.", 404));
@@ -174,21 +171,21 @@ export function updateEventController(
     res.json(updatedEvent);
 }
 
-export function getAllEventsController(
+export async function getAllEventsController(
     _req: Request,
     res: Response,
     _next: NextFunction,
 ) {
-    res.json(getAllEvents());
+    res.json(await getAllEvents());
 }
 
-export function deleteEventController(
+export async function deleteEventController(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
     const eventId = Number(req.params.id);
-    const result = deleteEvent(eventId);
+    const result = await deleteEvent(eventId);
     if (result === "deleted") {
         return res.status(204).send();
     }

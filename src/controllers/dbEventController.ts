@@ -1,4 +1,4 @@
-/** PostgreSQL-only endpoints; the original P5 controller remains untouched. */
+/** Temporary /events/db compatibility endpoints sharing the production database. */
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors/AppError.js";
 import { VALID_STATUSES, isEventStatus } from "../validation/eventStatus.js";

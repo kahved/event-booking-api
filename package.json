@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "vitest"
+    "test": "vitest",
+    "test:postgres": "node --env-file=.env scripts/test-postgres.mjs",
+    "migrate": "node-pg-migrate"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +21,7 @@
     "@types/node": "^26.5.0",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "node-pg-migrate": "^9.0.0",
     "supertest": "^7.3.1",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",

@@ -226,3 +226,91 @@ Content-Type: application/json
     "status": "Open"
 }
 
+
+### Event var, kayıt var
+GET http://localhost:3000/events/db/1/registrations
+
+### Event var, kayıt yok
+GET http://localhost:3000/events/db/2/registrations
+
+### Event yok
+GET http://localhost:3000/events/db/99999/registrations
+
+### DB Registration senaryosu için kapasitesi 2 olan Event oluştur
+POST http://localhost:3000/events/db
+Content-Type: application/json
+
+{
+    "title": "PostgreSQL Registration Workshop",
+    "capacity": 2,
+    "status": "Draft",
+    "startsAt": "2026-12-20T17:00:00Z"
+}
+
+### Oluşturulan Event ID'sini kullanarak Draft -> Open (EVENT_ID yerine ID yaz)
+PATCH http://localhost:3000/events/db/EVENT_ID
+Content-Type: application/json
+
+{
+    "status": "Open"
+}
+
+### İlk kayıt — 201
+POST http://localhost:3000/events/db/EVENT_ID/registrations
+Content-Type: application/json
+
+{
+    "name": "Mehmet",
+    "email": "mehmet@mail.com"
+}
+
+### Aynı e-posta — 409
+POST http://localhost:3000/events/db/EVENT_ID/registrations
+Content-Type: application/json
+
+{
+    "name": "Mehmet 2",
+    "email": "MEHMET@mail.com"
+}
+
+### İkinci kişi — 201
+POST http://localhost:3000/events/db/EVENT_ID/registrations
+Content-Type: application/json
+
+{
+    "name": "Ayşe",
+    "email": "ayse@mail.com"
+}
+
+### Kapasite dolduktan sonra — 409
+POST http://localhost:3000/events/db/EVENT_ID/registrations
+Content-Type: application/json
+
+{
+    "name": "Ahmet",
+    "email": "ahmet@mail.com"
+}
+
+### Kayıtları kontrol et: 2 kayıt beklenir
+GET http://localhost:3000/events/db/EVENT_ID/registrations
+
+### Event durumunu kontrol et: registeredCount 2, status SoldOut beklenir
+GET http://localhost:3000/events/db/EVENT_ID
+
+### Olmayan Event ID — 404
+POST http://localhost:3000/events/db/999999/registrations
+Content-Type: application/json
+
+{
+    "name": "Olmayan Event",
+    "email": "missing@mail.com"
+}
+
+### Draft durumundaki Event'e kayıt — 409 (EVENT_ID yerine Draft Event ID'si yaz)
+POST http://localhost:3000/events/db/DRAFT_EVENT_ID/registrations
+Content-Type: application/json
+
+{
+    "name": "Draft Test",
+    "email": "draft@mail.com"
+}

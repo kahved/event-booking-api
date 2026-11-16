@@ -1,5 +1,5 @@
 /**
- * PostgreSQL application service. P5's in-memory operations remain separate.
+ * PostgreSQL compatibility service for the temporary /events/db endpoints.
  * The status transition rule is intentionally reused, not duplicated.
  */
 import type { CreateEventInput, Event, EventStatus, DeleteEventResult } from "../types/event.js";
