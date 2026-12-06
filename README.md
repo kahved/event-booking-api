@@ -1,5 +1,7 @@
 # Event Booking API
 
+Kurulum, API örnekleri ve test komutları için [proje dokümantasyonuna](README-P6.md) bakın.
+
 **Project Status:** Educational / Learning Project
 **Production Ready:** No
 
