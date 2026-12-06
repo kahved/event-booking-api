@@ -24,6 +24,10 @@ export async function lockEvent(client: PoolClient, id: number): Promise<Event |
 
 export async function saveEvent(client: PoolClient, event: Event, update: EventUpdate): Promise<Event> {
     const updated = { ...event, ...update };
+    if (update.capacity !== undefined && update.status === undefined) {
+        if (event.status === "SoldOut" && updated.capacity > event.registeredCount) updated.status = "Open";
+        if (event.status === "Open" && updated.capacity === event.registeredCount) updated.status = "SoldOut";
+    }
     const result = await client.query<DbCreatedEventRow>(
         `UPDATE pe SET title = $2, capacity = $3, status = $4, starts_at = $5
          WHERE id = $1 RETURNING id, title, capacity, status, starts_at AS "startsAt"`,
@@ -82,7 +86,6 @@ export async function deleteEventFromDB(id: number): Promise<DeleteEventResult> 
         );
         return result.rows.length === 0 ? "not-found" : "deleted";
     } catch (error) {
-        // FK from pr to pe prevents deleting an Event that has registrations.
         if (typeof error === "object" && error !== null && "code" in error &&
             error.code === "23503") {
             return "has-registrations";
@@ -116,8 +119,8 @@ export async function updateEventCapacityInDB(
         transactionOpen = true;
 
         // Registration creation locks this exact Event row as well.
-        const eventResult = await client.query<{ id: number }>(
-            "SELECT id FROM pe WHERE id = $1 FOR UPDATE",
+        const eventResult = await client.query<{ status: EventStatus }>(
+            "SELECT status FROM pe WHERE id = $1 FOR UPDATE",
             [id],
         );
 
@@ -144,9 +147,15 @@ export async function updateEventCapacityInDB(
             return "capacity-too-low";
         }
 
+        const currentStatus = eventResult.rows[0].status;
+        const status = currentStatus === "SoldOut" && capacity > registeredCount
+            ? "Open"
+            : currentStatus === "Open" && capacity === registeredCount
+                ? "SoldOut"
+                : currentStatus;
         await client.query(
-            "UPDATE pe SET capacity = $1 WHERE id = $2",
-            [capacity, id],
+            "UPDATE pe SET capacity = $1, status = $2 WHERE id = $3",
+            [capacity, status, id],
         );
         await client.query("COMMIT");
         transactionOpen = false;

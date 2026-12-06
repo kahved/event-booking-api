@@ -1,316 +1,62 @@
-### Senaryo 1: event 1 (kapasite 50, Open), 2 kayıt
-POST http://localhost:3000/events/1/registrations
-Content-Type: application/json
+@baseUrl = http://localhost:3000
 
-{ "name": "Ali", "email": "ali@test.com" }
-
-###
-POST http://localhost:3000/events/1/registrations
-Content-Type: application/json
-
-{ "name": "Veli", "email": "veli@test.com" }
+### API ve veritabanı sağlık kontrolü
+GET {{baseUrl}}/health
 
 ###
-PATCH http://localhost:3000/events/1
-Content-Type: application/json
+GET {{baseUrl}}/health/db
 
-{ "capacity": 1 }
-
-###
-GET http://localhost:3000/events/1/availability
-
-### Senaryo 2: event 3 (kapasite 1, Open)
-POST http://localhost:3000/events/3/registrations
-Content-Type: application/json
-
-{ "name": "Ayşe", "email": "ayse@test.com" }
-
-###
-PATCH http://localhost:3000/events/3
-Content-Type: application/json
-
-{ "capacity": 5 }
-
-###
-GET http://localhost:3000/events/3/availability
-
-###
-POST http://localhost:3000/events/3/registrations
-Content-Type: application/json
-
-{ "name": "Can", "email": "can@test.com" }
-
-### PostgreSQL bağlantı testi
-GET http://localhost:3000/health/db
-
-### PostgreSQL'den Event listesini getir
-GET http://localhost:3000/events/db
-
-### Var olan Event
-GET http://localhost:3000/events/db/2
-
-### Olmayan Event
-GET http://localhost:3000/events/db/99999
-
-
-
-### 
-GET http://localhost:3000/events/db/1
-
-###
-GET http://localhost:3000/events/db/2
-
-###
-GET http://localhost:3000/events/db/99999
-
-
-### PostgreSQL'e yeni etkinlik ekle
-POST http://localhost:3000/events/db
+### Etkinlik oluştur; aşağıdaki istekleri sırayla çalıştır
+# @name createEvent
+POST {{baseUrl}}/events
 Content-Type: application/json
 
 {
-    "title": "PostgreSQL Backend Workshop",
-    "capacity": 20,
-    "status": "Draft",
-    "startsAt": "2026-12-20T17:00:00Z"
+  "title": "Backend Workshop",
+  "capacity": 2,
+  "status": "Draft",
+  "startsAt": "2027-01-15T17:00:00Z"
 }
 
-### Eklenen etkinlikleri kontrol et
-GET http://localhost:3000/events/db
-
-### Geçersiz kapasite testi
-POST http://localhost:3000/events/db
+### Kayda aç
+PATCH {{baseUrl}}/events/{{createEvent.response.body.$.id}}
 Content-Type: application/json
 
-{
-    "title": "Invalid Workshop",
-    "capacity": -5,
-    "status": "Draft",
-    "startsAt": "2026-12-20T17:00:00Z"
-}
+{"status":"Open"}
 
-
-### Kaydı olmayan Event'i sil (ID'yi değiştir)
-DELETE http://localhost:3000/events/db/7
-
-### Aynı Event tekrar silinirse 404
-DELETE http://localhost:3000/events/db/7
-
-### Kayıtlı kişileri bulunan Event silinemez
-DELETE http://localhost:3000/events/db/1
-
-
-###
-### Başarılı güncelleme
-PATCH http://localhost:3000/events/db/2
+### İlk kayıt
+# @name firstRegistration
+POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
 Content-Type: application/json
 
-{
-    "title": "Node.js Advanced Workshop"
-}
+{"name":"Ayşe","email":"ayse@example.com"}
 
-### Boş başlık
-PATCH http://localhost:3000/events/db/2
+### Aynı e-posta tekrar kayıt olamaz
+POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
 Content-Type: application/json
 
-{
-    "title": "   "
-}
+{"name":"Ayşe","email":"AYSE@example.com"}
 
-### Olmayan Event
-PATCH http://localhost:3000/events/db/99999
+### İkinci kayıt son koltuğu doldurur
+POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
 Content-Type: application/json
 
-{
-    "title": "Test Workshop"
-}
+{"name":"Can","email":"can@example.com"}
 
-### Güncellenmiş Event'i kontrol et
-GET http://localhost:3000/events/db/2
+### Kapasite ve durum
+GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}/availability
 
-###
-
-### Geçerli kapasite
-PATCH http://localhost:3000/events/db/1
+### Kapasite artırılınca tekrar Open olur
+PATCH {{baseUrl}}/events/{{createEvent.response.body.$.id}}
 Content-Type: application/json
 
-{
-    "capacity": 5
-}
+{"capacity":3}
 
-### Kayıt sayısından küçük kapasite
-PATCH http://localhost:3000/events/db/1
-Content-Type: application/json
+### Kayıtları listele
+GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
 
-{
-    "capacity": 1
-}
+### İlk kaydı sil
+DELETE {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations/{{firstRegistration.response.body.$.id}}
 
-### Geçersiz kapasite
-PATCH http://localhost:3000/events/db/1
-Content-Type: application/json
-
-{
-    "capacity": -3
-}
-###
-
-### Başarılı tarih güncellemesi
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "startsAt": "2027-01-15T18:00:00Z"
-}
-
-### Geçersiz tarih
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "startsAt": "yanlis-tarih"
-}
-
-### Olmayan Event
-PATCH http://localhost:3000/events/db/99999
-Content-Type: application/json
-
-{
-    "startsAt": "2027-01-15T18:00:00Z"
-}
-
-### Kaydedilen tarihi kontrol et
-GET http://localhost:3000/events/db/2
-### T44 — PostgreSQL status güncelleme (mevcut durumu önce GET ile kontrol et)
-GET http://localhost:3000/events/db/2
-
-### Draft -> Open: 200 (yalnızca Event hâlâ Draft ise)
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "status": "Open"
-}
-
-### Open -> Draft: 400 (izin verilmeyen geçiş)
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "status": "Draft"
-}
-
-### Geçersiz alan: 400 (status güncellenmemeli)
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "status": "Completed",
-    "unexpected": true
-}
-
-### Birden fazla alan: 400
-PATCH http://localhost:3000/events/db/2
-Content-Type: application/json
-
-{
-    "title": "New name",
-    "status": "Open"
-}
-
-### Olmayan Event: 404
-PATCH http://localhost:3000/events/db/99999
-Content-Type: application/json
-
-{
-    "status": "Open"
-}
-
-
-### Event var, kayıt var
-GET http://localhost:3000/events/db/1/registrations
-
-### Event var, kayıt yok
-GET http://localhost:3000/events/db/2/registrations
-
-### Event yok
-GET http://localhost:3000/events/db/99999/registrations
-
-### DB Registration senaryosu için kapasitesi 2 olan Event oluştur
-POST http://localhost:3000/events/db
-Content-Type: application/json
-
-{
-    "title": "PostgreSQL Registration Workshop",
-    "capacity": 2,
-    "status": "Draft",
-    "startsAt": "2026-12-20T17:00:00Z"
-}
-
-### Oluşturulan Event ID'sini kullanarak Draft -> Open (EVENT_ID yerine ID yaz)
-PATCH http://localhost:3000/events/db/EVENT_ID
-Content-Type: application/json
-
-{
-    "status": "Open"
-}
-
-### İlk kayıt — 201
-POST http://localhost:3000/events/db/EVENT_ID/registrations
-Content-Type: application/json
-
-{
-    "name": "Mehmet",
-    "email": "mehmet@mail.com"
-}
-
-### Aynı e-posta — 409
-POST http://localhost:3000/events/db/EVENT_ID/registrations
-Content-Type: application/json
-
-{
-    "name": "Mehmet 2",
-    "email": "MEHMET@mail.com"
-}
-
-### İkinci kişi — 201
-POST http://localhost:3000/events/db/EVENT_ID/registrations
-Content-Type: application/json
-
-{
-    "name": "Ayşe",
-    "email": "ayse@mail.com"
-}
-
-### Kapasite dolduktan sonra — 409
-POST http://localhost:3000/events/db/EVENT_ID/registrations
-Content-Type: application/json
-
-{
-    "name": "Ahmet",
-    "email": "ahmet@mail.com"
-}
-
-### Kayıtları kontrol et: 2 kayıt beklenir
-GET http://localhost:3000/events/db/EVENT_ID/registrations
-
-### Event durumunu kontrol et: registeredCount 2, status SoldOut beklenir
-GET http://localhost:3000/events/db/EVENT_ID
-
-### Olmayan Event ID — 404
-POST http://localhost:3000/events/db/999999/registrations
-Content-Type: application/json
-
-{
-    "name": "Olmayan Event",
-    "email": "missing@mail.com"
-}
-
-### Draft durumundaki Event'e kayıt — 409 (EVENT_ID yerine Draft Event ID'si yaz)
-POST http://localhost:3000/events/db/DRAFT_EVENT_ID/registrations
-Content-Type: application/json
-
-{
-    "name": "Draft Test",
-    "email": "draft@mail.com"
-}
+### Güncel etkinlik
+GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}

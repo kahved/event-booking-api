@@ -55,6 +55,16 @@ test("manual SoldOut to Open is forbidden, automatic deletion reopens", async ()
     expect((await request(app).get("/events/3")).body.status).toBe("Open");
 });
 
+test("capacity changes keep Open and SoldOut in sync on both routes", async () => {
+    const registration = await register(3, "a@test.io");
+    expect(registration.status).toBe(201);
+    expect((await request(app).patch("/events/3").send({ capacity: 2 })).body.status).toBe("Open");
+    expect((await request(app).patch("/events/db/3").send({ capacity: 1 })).status).toBe(200);
+    expect((await request(app).get("/events/3")).body.status).toBe("SoldOut");
+    expect((await request(app).patch("/events/db/3").send({ capacity: 2 })).status).toBe(200);
+    expect((await request(app).get("/events/3")).body.status).toBe("Open");
+});
+
 test("db deletion checks missing event, registration, and ownership", async () => {
     const registration = await register(1, "a@test.io");
     expect((await request(app).delete(`/events/db/999/registrations/${registration.body.id}`)).status).toBe(404);

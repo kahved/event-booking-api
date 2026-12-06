@@ -1,39 +1,53 @@
-# P6 — PostgreSQL geçişi (düzenlenmiş çalışma sürümü)
+# Event Booking API
 
-## Çalışma durumu
+Express, TypeScript ve PostgreSQL ile geliştirilmiş etkinlik rezervasyon API'si. Etkinlik oluşturma ve güncelleme, kayıt ekleme ve silme, kapasite kontrolü ve müsaitlik sorgulama işlemlerini içerir.
 
-- **P5 bellek API'si:** `/events`, `/events/:id`, `/events/:id/registrations`, `/events/:id/availability`. Mevcut iş kuralları korunmuştur.
-- **P6 PostgreSQL deneme API'si:** `/events/db`, `/events/db/:id`. GET/POST/DELETE ve ayrı ayrı title, capacity, startsAt, status PATCH işlemleri bulunur.
-- P5 ve P6 işlemleri **henüz aynı veriyi kullanmaz**; bu, migration tamamlanana kadar bilinçli bir ayrımdır.
-- Registration oluşturma/silme, SoldOut/Open otomatik durum güncellemeleri ve Availability henüz PostgreSQL'e taşınmamıştır.
-- `UPDATE capacity` işleminde COUNT kontrolü vardır, fakat kapasite güncelleme ile yeni Registration işlemi arasında **eşzamanlılık güvenliği henüz tamamlanmamıştır**. Sonraki migration adımında aynı Event üzerinde kilitli transaction kullanılmalıdır.
+## Özellikler
 
-## Katmanlar
+- `/events` altında etkinlik CRUD, kayıt ve müsaitlik uç noktaları
+- Aynı etkinliğin son koltuğuna gelen eşzamanlı isteklerde satır kilidi ve transaction ile kapasite koruması
+- Kayıt eklenince `SoldOut`, yer açılınca `Open` durumuna otomatik geçiş
+- Kapasite değişince kayıt sayısına göre `Open` ve `SoldOut` durumlarının güncellenmesi
+- PostgreSQL migration ve izole veritabanında entegrasyon testleri
 
-```text
-/events/*    -> routes/eventRoutes -> controllers/eventController -> services/eventService -> data/store
-/events/db/* -> routes/eventRoutes -> controllers/dbEventController -> services/dbEventService -> repositories/eventRepository -> db/pool -> PostgreSQL
-```
-
-Status değiştirme mantığı `src/services/eventService.ts` içindeki **mevcut** `updateStatusLogic` fonksiyonunu yeniden kullanır; yeni PostgreSQL Service önce kaydı okur, geçişi doğrular, ardından repository'de `WHERE status = oldStatus` ile günceller. Arada durum değişmişse `409 Conflict` döner.
+`/events/db` yolları önceki API sürümüyle uyumluluk için tutulmuştur. `/events` ile aynı PostgreSQL verisini kullanırlar; PATCH isteğinde tek alan kabul eder ve `{ "id": 1 }` döndürürler. Ana `/events/:id` PATCH yolu birden fazla alanı tek transaction içinde günceller ve etkinliği döndürür.
 
 ## Kurulum
 
-1. Proje klasöründe `npm ci` çalıştır.
-2. `.env.example` içeriğine göre `.env` dosyası oluştur ve **kendi** PostgreSQL şifreni gir. `.env` Git'e gönderilmez.
-3. `event_booking_dev` veritabanında `pe` ve `pr` tablolarının mevcut olması gerekir (önceki P6 SQL çalışmalarındaki şema).
-4. `npm run typecheck`, `npm test -- --run`, ardından `npm run dev` çalıştır.
-5. `src/api.http` ile istek gönder.
+Node.js 20.12+ ve PostgreSQL gerekir. `.env.example` dosyasını `.env` olarak kopyalayıp kendi bağlantı bilgilerini girin. `PGDATABASE` ile belirtilen boş veritabanını PostgreSQL'de oluşturun. Sonra:
 
-## Güncel test sınırları
+```bash
+npm ci
+npm run migrate
+npm run typecheck
+npm run dev
+```
 
-`tests/dbEventStatusUpdate.test.ts` ve mevcut DB testleri repository fonksiyonlarını taklit eder; gerçek PostgreSQL'e sorgu göndermez. SQL, foreign key ve eşzamanlı kayıt davranışları için ayrı veritabanı entegrasyon testleri sonraki aşamada gereklidir.
+`npm run migrate`, `migrations` klasöründeki henüz uygulanmamış SQL dosyalarını çalıştırır. API varsayılan olarak `http://localhost:3000` adresinde başlar; `PORT` ile değiştirilebilir.
 
-## Bu sürümdeki değişiklikler
+## Örnek akış
 
-- Karışık `eventController.ts` dosyasından P6 endpoint'leri `dbEventController.ts` dosyasına ayrıldı.
-- T44-A alan kontrolü korundu: boş gövde, bilinmeyen alanlar, bir istekte birden fazla alan reddedilir.
-- T44-B ve T44-C: DB Service ve HTTP üzerinden status geçişi eklendi.
-- Repository SQL ve `Date -> ISO` dönüşümleri sadeleştirildi.
-- P5 fonksiyonlarının iş mantığı ve orijinal endpoint yolları değiştirilmedi.
-- Tesadüfen ZIP'e eklenmiş terminal dökümü çıkarıldı.
+```http
+POST /events
+Content-Type: application/json
+
+{"title":"Backend Workshop","capacity":2,"status":"Draft","startsAt":"2027-01-15T17:00:00Z"}
+```
+
+Yanıttaki `id` ile `PATCH /events/:id` isteğinde `{"status":"Open"}` gönderin. Ardından `POST /events/:id/registrations` isteğinde `{"name":"Ayşe","email":"ayse@example.com"}` gönderin. `GET /events/:id/availability` kalan koltukları gösterir. Çalıştırılabilir sıralı örnekler [src/api.http](src/api.http) içindedir.
+
+Diğer yollar: `GET /health`, `GET /health/db`, `GET /events`, `GET /events/:id`, `DELETE /events/:id`, `GET /events/:id/registrations`, `DELETE /events/:eventId/registrations/:registrationId`.
+
+## Testler
+
+```bash
+npm run typecheck
+npm run build
+npm run test:postgres
+```
+
+`test:postgres` için `CREATEDB` yetkisi gerekir. Komut benzersiz bir `event_booking_test_*` veritabanı oluşturur, migration'ı uygular ve testleri orada çalıştırır. Test veritabanını inceleme için geride bırakır. `npm test -- --run` komutu PostgreSQL entegrasyon testleri için uygun değildir; bu testler özel test veritabanı olmadan veri değiştirmeyi reddeder.
+
+## Kapsam
+
+Bu proje eğitim ve portföy amaçlıdır. Kimlik doğrulama ve yetkilendirme bulunmadığından kayıtların ad ve e-posta bilgileri okunabilir, değişiklik yapan kişi doğrulanmaz. Gerçek kişisel verilerle veya herkese açık üretim ortamında kullanılmadan önce erişim kontrolü eklenmelidir. Veritabanına API dışından yazan istemcilerin kapasite kuralını korumak için aynı etkinlik satırını kilitlemesi gerekir.
