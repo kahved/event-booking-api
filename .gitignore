@@ -7,3 +7,5 @@ coverage/
 
 *.zip
 test-results.log
+
+.p6*.md

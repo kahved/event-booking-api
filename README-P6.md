@@ -34,7 +34,7 @@ Content-Type: application/json
 {"title":"Backend Workshop","capacity":2,"status":"Draft","startsAt":"2027-01-15T17:00:00Z"}
 ```
 
-Yanıttaki `id` ile `PATCH /events/:id` isteğinde `{"status":"Open"}` gönderin. Ardından `POST /events/:id/registrations` isteğinde `{"name":"Ayşe","email":"ayse@example.com"}` gönderin. `GET /events/:id/availability` kalan koltukları gösterir. Çalıştırılabilir sıralı örnekler [src/api.http](src/api.http) içindedir.
+Yanıttaki `id` ile `PATCH /events/:id` isteğinde `{"status":"Open"}` gönderin. Ardından `POST /events/:id/registrations` isteğinde `{"name":"Ayşe","email":"ayse@example.com"}` gönderin. `GET /events/:id/availability` kalan koltukları gösterir. Temel GET istekleri [src/api.http](src/api.http) içindedir.
 
 Diğer yollar: `GET /health`, `GET /health/db`, `GET /events`, `GET /events/:id`, `DELETE /events/:id`, `GET /events/:id/registrations`, `DELETE /events/:eventId/registrations/:registrationId`.
 

@@ -1,62 +1,14 @@
 @baseUrl = http://localhost:3000
+@eventId = 1
 
-### API ve veritabanı sağlık kontrolü
+### API durumu
 GET {{baseUrl}}/health
 
-###
+### Veritabanı durumu
 GET {{baseUrl}}/health/db
 
-### Etkinlik oluştur; aşağıdaki istekleri sırayla çalıştır
-# @name createEvent
-POST {{baseUrl}}/events
-Content-Type: application/json
+### Etkinlikleri listele
+GET {{baseUrl}}/events
 
-{
-  "title": "Backend Workshop",
-  "capacity": 2,
-  "status": "Draft",
-  "startsAt": "2027-01-15T17:00:00Z"
-}
-
-### Kayda aç
-PATCH {{baseUrl}}/events/{{createEvent.response.body.$.id}}
-Content-Type: application/json
-
-{"status":"Open"}
-
-### İlk kayıt
-# @name firstRegistration
-POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
-Content-Type: application/json
-
-{"name":"Ayşe","email":"ayse@example.com"}
-
-### Aynı e-posta tekrar kayıt olamaz
-POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
-Content-Type: application/json
-
-{"name":"Ayşe","email":"AYSE@example.com"}
-
-### İkinci kayıt son koltuğu doldurur
-POST {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
-Content-Type: application/json
-
-{"name":"Can","email":"can@example.com"}
-
-### Kapasite ve durum
-GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}/availability
-
-### Kapasite artırılınca tekrar Open olur
-PATCH {{baseUrl}}/events/{{createEvent.response.body.$.id}}
-Content-Type: application/json
-
-{"capacity":3}
-
-### Kayıtları listele
-GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations
-
-### İlk kaydı sil
-DELETE {{baseUrl}}/events/{{createEvent.response.body.$.id}}/registrations/{{firstRegistration.response.body.$.id}}
-
-### Güncel etkinlik
-GET {{baseUrl}}/events/{{createEvent.response.body.$.id}}
+### Etkinlik detayını getir
+GET {{baseUrl}}/events/{{eventId}}
